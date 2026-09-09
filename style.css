@@ -192,3 +192,12 @@ body {
 .footer-info p {
     margin-bottom: 10px;
 }
+.form-input {
+    width: 100%;
+    padding: 12px;
+    border-radius: 5px;
+    border: 1px solid #ccc;
+    background-color: #ffffff; /* Белый фон сделает поля заметными */
+    color: #333333;            /* Темный текст */
+    font-family: inherit;
+}
