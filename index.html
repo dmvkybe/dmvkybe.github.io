@@ -34,15 +34,15 @@
         <div class="container">
             <h2 class="section-title">Что я делаю</h2>
             <div class="services-grid">
-                <div class="card">
+                <div class="card anim-item">
                     <h3>Веб-дизайн</h3>
                     <p>Создание уникальных и интуитивно понятных макетов, которые привлекают клиентов.</p>
                 </div>
-                <div class="card">
+                <div class="card anim-item">
                     <h3>Разработка</h3>
                     <p>Качественная верстка и программирование с использованием современных технологий.</p>
                 </div>
-                <div class="card">
+                <div class="card anim-item">
                     <h3>SEO-оптимизация</h3>
                     <p>Настройка сайта для правильного отображения и продвижения в поисковых системах.</p>
                 </div>
@@ -50,13 +50,28 @@
         </div>
     </section>
 
-    <!-- Подвал сайта -->
+    <!-- Подвал сайта и контакты -->
     <footer id="contacts" class="footer">
         <div class="container">
-            <p>&copy; 2026 Все права защищены.</p>
-            <p>Email: info@mysite.com | Telegram: @myusername</p>
+            <h2 class="section-title" style="color: #fff;">Напишите мне</h2>
+            
+            <!-- Форма обратной связи -->
+            <form id="contactForm" class="contact-form">
+                <input type="text" id="userName" placeholder="Ваше имя" class="form-input">
+                <input type="email" id="userEmail" placeholder="Ваш Email" class="form-input">
+                <textarea id="userMessage" placeholder="Ваше сообщение" rows="4" class="form-input"></textarea>
+                <button type="submit" class="btn btn-submit">Отправить</button>
+                <p id="formMessage" class="form-message"></p>
+            </form>
+
+            <div class="footer-info">
+                <p>&copy; 2026 Все права защищены.</p>
+                <p>Email: info@mysite.com | Telegram: @myusername</p>
+            </div>
         </div>
     </footer>
 
+    <!-- Подключение JavaScript -->
+    <script src="script.js"></script>
 </body>
 </html>
