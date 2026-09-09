@@ -1,7 +1,62 @@
-<html>
+<!DOCTYPE html>
+<html lang="ru">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мой Персональный Сайт</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  Привет(Охаё)
+
+    <!-- Шапка сайта -->
+    <header class="header">
+        <div class="container header-container">
+            <a href="#" class="logo">МойСайт</a>
+            <nav class="nav">
+                <a href="#about" class="nav-link">Обо мне</a>
+                <a href="#services" class="nav-link">Услуги</a>
+                <a href="#contacts" class="nav-link">Контакты</a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Главный экран -->
+    <section id="about" class="hero">
+        <div class="container hero-container">
+            <h1 class="hero-title">Привет, я <span>веб-разработчик</span></h1>
+            <p class="hero-subtitle">Создаю современные, быстрые и удобные сайты для вашего бизнеса.</p>
+            <a href="#contacts" class="btn">Связаться со мной</a>
+        </div>
+    </section>
+
+    <!-- Секция с карточками услуг -->
+    <section id="services" class="services">
+        <div class="container">
+            <h2 class="section-title">Что я делаю</h2>
+            <div class="services-grid">
+                <div class="card">
+                    <h3>Веб-дизайн</h3>
+                    <p>Создание уникальных и интуитивно понятных макетов, которые привлекают клиентов.</p>
+                </div>
+                <div class="card">
+                    <h3>Разработка</h3>
+                    <p>Качественная верстка и программирование с использованием современных технологий.</p>
+                </div>
+                <div class="card">
+                    <h3>SEO-оптимизация</h3>
+                    <p>Настройка сайта для правильного отображения и продвижения в поисковых системах.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Подвал сайта -->
+    <footer id="contacts" class="footer">
+        <div class="container">
+            <p>&copy; 2026 Все права защищены.</p>
+            <p>Email: info@mysite.com | Telegram: @myusername</p>
+        </div>
+    </footer>
+
 </body>
 </html>
