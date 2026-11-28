@@ -4,44 +4,57 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Авторизация — mobile-d8a5c</title>
+  <link rel="icon" href="data:,">
   <style>
-    body { font-family: sans-serif; max-width: 320px; margin: 50px auto; padding: 0 16px; }
-    input, button { display: block; width: 100%; margin-bottom: 10px; padding: 8px; box-sizing: border-box; }
+    body { font-family: sans-serif; max-width: 340px; margin: 50px auto; padding: 0 16px; }
+    input, button { display: block; width: 100%; margin-bottom: 10px; padding: 10px; box-sizing: border-box; cursor: pointer; border-radius: 6px; border: 1px solid #ccc; }
+    button { border: none; font-size: 15px; transition: opacity 0.2s; }
+    button:hover { opacity: 0.9; }
+    input { cursor: text; }
     .hidden { display: none; }
-    #error-msg { color: red; font-size: 14px; }
+    .divider { text-align: center; margin: 15px 0; color: #888; font-size: 14px; }
+    .btn-email { background: #f0f0f0; color: #333; }
+    .btn-register { background: #e0e0e0; color: #333; }
+    .btn-google { background: #4285F4; color: white; font-weight: bold; }
+    .btn-github { background: #24292e; color: white; font-weight: bold; }
+    .btn-logout { background: #db4437; color: white; font-weight: bold; margin-top: 20px; }
+    #error-msg { color: red; font-size: 14px; text-align: center; }
+    #profile-section p { background: #f9f9f9; padding: 10px; border-radius: 6px; margin: 5px 0; }
   </style>
 </head>
 <body>
 
   <!-- Форма входа и регистрации -->
   <div id="auth-section">
-    <h2>Вход / Регистрация</h2>
+    <h2 style="text-align: center;">Вход / Регистрация</h2>
     <input type="email" id="email" placeholder="Email" required>
     <input type="password" id="password" placeholder="Пароль (от 6 символов)" required>
-    <button id="login-btn">Войти</button>
-    <button id="register-btn">Зарегистрироваться</button>
+    <button id="login-btn" class="btn-email">Войти по Email</button>
+    <button id="register-btn" class="btn-register">Зарегистрироваться</button>
+
+    <div class="divider">или войти через</div>
+
+    <button id="google-btn" class="btn-google">Войти через Google</button>
+    <button id="github-btn" class="btn-github">Войти через GitHub</button>
+
     <p id="error-msg"></p>
   </div>
 
   <!-- Личный кабинет -->
   <div id="profile-section" class="hidden">
-    <h2>Личный кабинет</h2>
-    <p>Вы вошли как: <strong id="user-email"></strong></p>
-    <button id="logout-btn">Выйти</button>
+    <h2 style="text-align: center;">Личный кабинет</h2>
+    <p>Имя: <strong id="user-name"></strong></p>
+    <p>Email: <strong id="user-email"></strong></p>
+    <p>Провайдер: <strong id="user-provider"></strong></p>
+    <button id="logout-btn" class="btn-logout">Выйти</button>
   </div>
 
   <script type="module">
-    // ✅ ПРАВИЛЬНЫЕ полные URL к модулям Firebase 13.4.0
+    // ✅ ПРАВИЛЬНЫЕ полные URL к модулям Firebase (версия 13.4.0)
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-    import {
-      getAuth,
-      createUserWithEmailAndPassword,
-      signInWithEmailAndPassword,
-      signOut,
-      onAuthStateChanged
-    } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+    import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, GoogleAuthProvider, GithubAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 
-    // Конфигурация Firebase
+    // ✅ Исправленный конфиг (вернули правильный authDomain)
     const firebaseConfig = {
       apiKey: "AIzaSyBNZYpVJVLQ_wzGbWG7qGp0ZB0spAYClF4",
       authDomain: "mobile-d8a5c.firebaseapp.com",
@@ -56,12 +69,18 @@
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
 
+    // Инициализация провайдеров OAuth
+    const googleProvider = new GoogleAuthProvider();
+    const githubProvider = new GithubAuthProvider();
+
     // Элементы интерфейса
     const authSection = document.getElementById('auth-section');
     const profileSection = document.getElementById('profile-section');
     const emailInput = document.getElementById('email');
     const passwordInput = document.getElementById('password');
+    const userNameSpan = document.getElementById('user-name');
     const userEmailSpan = document.getElementById('user-email');
+    const userProviderSpan = document.getElementById('user-provider');
     const errorMsg = document.getElementById('error-msg');
 
     // Понятные сообщения об ошибках
@@ -71,8 +90,10 @@
         case 'auth/invalid-email': return 'Некорректный формат Email.';
         case 'auth/weak-password': return 'Пароль должен быть не менее 6 символов.';
         case 'auth/invalid-credential': return 'Неверный Email или пароль.';
-        case 'auth/operation-not-allowed': return 'Вход по Email/паролю не включен в консоли Firebase.';
-        case 'auth/network-request-failed': return 'Сетевая ошибка. Проверьте подключение.';
+        case 'auth/popup-closed-by-user': return 'Окно авторизации было закрыто.';
+        case 'auth/account-exists-with-different-credential': return 'Аккаунт с этим Email уже существует через другой способ входа.';
+        case 'auth/operation-not-allowed': return 'Этот способ входа не включен в консоли Firebase.';
+        case 'auth/unauthorized-domain': return 'Домен не авторизован в настройках Firebase.';
         default: return `Ошибка: ${code}`;
       }
     };
@@ -87,11 +108,31 @@
       }
     });
 
-    // Вход
+    // Вход по Email
     document.getElementById('login-btn').addEventListener('click', async () => {
       errorMsg.textContent = '';
       try {
         await signInWithEmailAndPassword(auth, emailInput.value, passwordInput.value);
+      } catch (error) {
+        errorMsg.textContent = getErrorMessage(error.code);
+      }
+    });
+
+    // Вход через Google
+    document.getElementById('google-btn').addEventListener('click', async () => {
+      errorMsg.textContent = '';
+      try {
+        await signInWithPopup(auth, googleProvider);
+      } catch (error) {
+        errorMsg.textContent = getErrorMessage(error.code);
+      }
+    });
+
+    // Вход через GitHub
+    document.getElementById('github-btn').addEventListener('click', async () => {
+      errorMsg.textContent = '';
+      try {
+        await signInWithPopup(auth, githubProvider);
       } catch (error) {
         errorMsg.textContent = getErrorMessage(error.code);
       }
@@ -102,19 +143,17 @@
       await signOut(auth);
     });
 
-    // Отслеживание состояния авторизации
+    // Отслеживание сессии
     onAuthStateChanged(auth, (user) => {
       if (user) {
         authSection.classList.add('hidden');
         profileSection.classList.remove('hidden');
-        userEmailSpan.textContent = user.email;
-        emailInput.value = '';
-        passwordInput.value = '';
-        errorMsg.textContent = '';
+        userNameSpan.textContent = user.displayName || 'Без имени';
+        userEmailSpan.textContent = user.email || 'Скрыт в настройках GitHub';
+        userProviderSpan.textContent = user.providerData[0]?.providerId || 'email';
       } else {
         authSection.classList.remove('hidden');
         profileSection.classList.add('hidden');
-        userEmailSpan.textContent = '';
       }
     });
   </script>
