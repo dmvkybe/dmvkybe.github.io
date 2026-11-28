@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Авторизация — mobile-d8a5c</title>
+  <style>
+    body { font-family: sans-serif; max-width: 320px; margin: 50px auto; padding: 0 16px; }
+    input, button { display: block; width: 100%; margin-bottom: 10px; padding: 8px; box-sizing: border-box; }
+    .hidden { display: none; }
+    #error-msg { color: red; font-size: 14px; }
+  </style>
+</head>
+<body>
+
+  <!-- Форма входа и регистрации -->
+  <div id="auth-section">
+    <h2>Вход / Регистрация</h2>
+    <input type="email" id="email" placeholder="Email" required>
+    <input type="password" id="password" placeholder="Пароль (от 6 символов)" required>
+    <button id="login-btn">Войти</button>
+    <button id="register-btn">Зарегистрироваться</button>
+    <p id="error-msg"></p>
+  </div>
+
+  <!-- Личный кабинет -->
+  <div id="profile-section" class="hidden">
+    <h2>Личный кабинет</h2>
+    <p>Вы вошли как: <strong id="user-email"></strong></p>
+    <button id="logout-btn">Выйти</button>
+  </div>
+
+  <script type="module">
+    // ✅ ПРАВИЛЬНЫЕ полные URL к модулям Firebase 13.4.0
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+    import {
+      getAuth,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+
+    // Конфигурация Firebase
+    const firebaseConfig = {
+      apiKey: "AIzaSyBNZYpVJVLQ_wzGbWG7qGp0ZB0spAYClF4",
+      authDomain: "mobile-d8a5c.firebaseapp.com",
+      projectId: "mobile-d8a5c",
+      storageBucket: "mobile-d8a5c.firebasestorage.app",
+      messagingSenderId: "162611823290",
+      appId: "1:162611823290:web:b51a3d3ce92ce849197883",
+      measurementId: "G-YJYPFCTSR4"
+    };
+
+    // Инициализация
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+
+    // Элементы интерфейса
+    const authSection = document.getElementById('auth-section');
+    const profileSection = document.getElementById('profile-section');
+    const emailInput = document.getElementById('email');
+    const passwordInput = document.getElementById('password');
+    const userEmailSpan = document.getElementById('user-email');
+    const errorMsg = document.getElementById('error-msg');
+
+    // Понятные сообщения об ошибках
+    const getErrorMessage = (code) => {
+      switch (code) {
+        case 'auth/email-already-in-use': return 'Этот Email уже зарегистрирован.';
+        case 'auth/invalid-email': return 'Некорректный формат Email.';
+        case 'auth/weak-password': return 'Пароль должен быть не менее 6 символов.';
+        case 'auth/invalid-credential': return 'Неверный Email или пароль.';
+        case 'auth/operation-not-allowed': return 'Вход по Email/паролю не включен в консоли Firebase.';
+        case 'auth/network-request-failed': return 'Сетевая ошибка. Проверьте подключение.';
+        default: return `Ошибка: ${code}`;
+      }
+    };
+
+    // Регистрация
+    document.getElementById('register-btn').addEventListener('click', async () => {
+      errorMsg.textContent = '';
+      try {
+        await createUserWithEmailAndPassword(auth, emailInput.value, passwordInput.value);
+      } catch (error) {
+        errorMsg.textContent = getErrorMessage(error.code);
+      }
+    });
+
+    // Вход
+    document.getElementById('login-btn').addEventListener('click', async () => {
+      errorMsg.textContent = '';
+      try {
+        await signInWithEmailAndPassword(auth, emailInput.value, passwordInput.value);
+      } catch (error) {
+        errorMsg.textContent = getErrorMessage(error.code);
+      }
+    });
+
+    // Выход
+    document.getElementById('logout-btn').addEventListener('click', async () => {
+      await signOut(auth);
+    });
+
+    // Отслеживание состояния авторизации
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        authSection.classList.add('hidden');
+        profileSection.classList.remove('hidden');
+        userEmailSpan.textContent = user.email;
+        emailInput.value = '';
+        passwordInput.value = '';
+        errorMsg.textContent = '';
+      } else {
+        authSection.classList.remove('hidden');
+        profileSection.classList.add('hidden');
+        userEmailSpan.textContent = '';
+      }
+    });
+  </script>
+</body>
+</html>
