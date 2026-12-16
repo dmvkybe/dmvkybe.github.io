@@ -18,6 +18,7 @@
     .btn-google { background: #4285F4; color: white; font-weight: bold; }
     .btn-github { background: #24292e; color: white; font-weight: bold; }
     .btn-logout { background: #db4437; color: white; font-weight: bold; margin-top: 20px; }
+    .btn-push { background: #34a853; color: white; font-weight: bold; margin-top: 15px; }
     #error-msg { color: red; font-size: 14px; text-align: center; }
     #profile-section p { background: #f9f9f9; padding: 10px; border-radius: 6px; margin: 5px 0; }
   </style>
@@ -49,12 +50,16 @@
     <button id="logout-btn" class="btn-logout">Выйти</button>
   </div>
 
+  <!-- Блок Push-уведомлений (работает независимо от входа) -->
+  <div style="margin-top: 20px; border-top: 1px solid #eee; padding-top: 15px;">
+    <button type="button" id="subscribeBtn" class="btn-push">Включить Push-уведомления</button>
+    <pre id="pushOutput" style="background: #f4f4f4; padding: 10px; margin-top: 10px; white-space: pre-wrap; word-break: break-all; font-size: 12px;"></pre>
+  </div>
+
   <script type="module">
-    // ✅ ПРАВИЛЬНЫЕ полные URL к модулям Firebase (версия 13.4.0)
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
     import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, GoogleAuthProvider, GithubAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 
-    // ✅ Исправленный конфиг (вернули правильный authDomain)
     const firebaseConfig = {
       apiKey: "AIzaSyBNZYpVJVLQ_wzGbWG7qGp0ZB0spAYClF4",
       authDomain: "mobile-d8a5c.firebaseapp.com",
@@ -65,15 +70,12 @@
       measurementId: "G-YJYPFCTSR4"
     };
 
-    // Инициализация
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
 
-    // Инициализация провайдеров OAuth
     const googleProvider = new GoogleAuthProvider();
     const githubProvider = new GithubAuthProvider();
 
-    // Элементы интерфейса
     const authSection = document.getElementById('auth-section');
     const profileSection = document.getElementById('profile-section');
     const emailInput = document.getElementById('email');
@@ -83,7 +85,6 @@
     const userProviderSpan = document.getElementById('user-provider');
     const errorMsg = document.getElementById('error-msg');
 
-    // Понятные сообщения об ошибках
     const getErrorMessage = (code) => {
       switch (code) {
         case 'auth/email-already-in-use': return 'Этот Email уже зарегистрирован.';
@@ -98,7 +99,6 @@
       }
     };
 
-    // Регистрация
     document.getElementById('register-btn').addEventListener('click', async () => {
       errorMsg.textContent = '';
       try {
@@ -108,7 +108,6 @@
       }
     });
 
-    // Вход по Email
     document.getElementById('login-btn').addEventListener('click', async () => {
       errorMsg.textContent = '';
       try {
@@ -118,7 +117,6 @@
       }
     });
 
-    // Вход через Google
     document.getElementById('google-btn').addEventListener('click', async () => {
       errorMsg.textContent = '';
       try {
@@ -128,7 +126,6 @@
       }
     });
 
-    // Вход через GitHub
     document.getElementById('github-btn').addEventListener('click', async () => {
       errorMsg.textContent = '';
       try {
@@ -138,12 +135,10 @@
       }
     });
 
-    // Выход
     document.getElementById('logout-btn').addEventListener('click', async () => {
       await signOut(auth);
     });
 
-    // Отслеживание сессии
     onAuthStateChanged(auth, (user) => {
       if (user) {
         authSection.classList.add('hidden');
@@ -157,9 +152,56 @@
       }
     });
   </script>
-  <div style="margin-top: 20px;">
-    <button type="button" id="subscribeBtn">Включить Push-уведомления</button>
-    <pre id="pushOutput" style="background: #f4f4f4; padding: 10px; margin-top: 10px; white-space: pre-wrap;"></pre>
-</div>
+
+  <!-- Отдельный скрипт для Push-уведомлений -->
+  <script>
+    const subscribeBtn = document.getElementById('subscribeBtn');
+    const pushOutput = document.getElementById('pushOutput');
+    const publicVapidKey = 'BDfzaJggu1sd0ubezd1LLif2sYBJ5HVepCwWL2IikHuhhaUOy48KXuerWUpBDUavqnWeqpm4ppDLY8LSrw6YCBM';
+
+    function urlBase64ToUint8Array(base64String) {
+      const padding = '='.repeat((4 - base64String.length % 4) % 4);
+      const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+      const rawData = window.atob(base64);
+      const outputArray = new Uint8Array(rawData.length);
+      for (let i = 0; i < rawData.length; ++i) {
+        outputArray[i] = rawData.charCodeAt(i);
+      }
+      return outputArray;
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./worker.js')
+        .then(() => console.log('Service Worker зарегистрирован'))
+        .catch(err => pushOutput.textContent = 'Ошибка SW: ' + err.message);
+    }
+
+    subscribeBtn.addEventListener('click', async () => {
+      pushOutput.textContent = 'Запрашиваю разрешение...';
+      try {
+        const permission = await Notification.requestPermission();
+        if (permission !== 'granted') {
+          pushOutput.textContent = 'Вы запретили уведомления в браузере.';
+          return;
+        }
+
+        const registration = await navigator.serviceWorker.ready;
+
+        const existingSub = await registration.pushManager.getSubscription();
+        if (existingSub) {
+          await existingSub.unsubscribe();
+        }
+
+        const subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(publicVapidKey)
+        });
+
+        pushOutput.textContent = JSON.stringify(subscription, null, 2);
+      } catch (err) {
+        pushOutput.textContent = 'Ошибка: ' + err.message;
+      }
+    });
+  </script>
 </body>
 </html>
