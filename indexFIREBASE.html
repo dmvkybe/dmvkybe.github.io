@@ -1,7 +1,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
     import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, GoogleAuthProvider, GithubAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-    import { getMessaging, getToken, onMessage } from "https://gstatic.com";
+    import { getMessaging, getToken, onMessage } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-messaging.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBNZYpVJVLQ_wzGbWG7qGp0ZB0spAYClF4",
@@ -101,7 +101,7 @@
     const subscribeBtn = document.getElementById('subscribeBtn');
     const pushOutput = document.getElementById('pushOutput');
     // Вставьте сюда VAPID-ключ из консоли Firebase (Cloud Messaging -> Web Push certificates)
-    const vapidKey = 'ВАШ_VAPID_КЛЮЧ_ИЗ_FIREBASE';
+    const vapidKey = 'BOBSY5bQ-QSDRv_5qe_1kBEYh3838yyUCGNaKJubySkqLn_VB3WTHcs7FvpBl2rs4Ahzj-K_J0YK_wFzW5Tv3sg';
 
     subscribeBtn.addEventListener('click', async () => {
       pushOutput.textContent = 'Запрос разрешения...';
