@@ -3,14 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Авторизация — mobile-d8a5c</title>
+  <title>Авторизация + Firestore — mobile-d8a5c</title>
   <link rel="icon" href="data:,">
   <style>
-    body { font-family: sans-serif; max-width: 340px; margin: 50px auto; padding: 0 16px; }
+    body { font-family: sans-serif; max-width: 420px; margin: 40px auto; padding: 0 16px; }
     input, button { display: block; width: 100%; margin-bottom: 10px; padding: 10px; box-sizing: border-box; cursor: pointer; border-radius: 6px; border: 1px solid #ccc; }
     button { border: none; font-size: 15px; transition: opacity 0.2s; }
     button:hover { opacity: 0.9; }
-    input { cursor: text; }
+    input, textarea { cursor: text; font-family: inherit; }
+    textarea { display: block; width: 100%; margin-bottom: 10px; padding: 10px; box-sizing: border-box; border-radius: 6px; border: 1px solid #ccc; min-height: 60px; }
     .hidden { display: none; }
     .divider { text-align: center; margin: 15px 0; color: #888; font-size: 14px; }
     .btn-email { background: #f0f0f0; color: #333; }
@@ -19,8 +20,12 @@
     .btn-github { background: #24292e; color: white; font-weight: bold; }
     .btn-logout { background: #db4437; color: white; font-weight: bold; margin-top: 20px; }
     .btn-push { background: #34a853; color: white; font-weight: bold; margin-top: 15px; }
+    .btn-save { background: #1a73e8; color: white; font-weight: bold; }
     #error-msg { color: red; font-size: 14px; text-align: center; }
     #profile-section p { background: #f9f9f9; padding: 10px; border-radius: 6px; margin: 5px 0; }
+    .section { margin-top: 20px; border-top: 1px solid #eee; padding-top: 15px; }
+    .section h3 { margin-bottom: 10px; font-size: 16px; }
+    pre { background: #f4f4f4; padding: 10px; margin-top: 10px; white-space: pre-wrap; word-break: break-all; font-size: 12px; border-radius: 6px; }
   </style>
 </head>
 <body>
@@ -48,12 +53,21 @@
     <p>Email: <strong id="user-email"></strong></p>
     <p>Провайдер: <strong id="user-provider"></strong></p>
     <button id="logout-btn" class="btn-logout">Выйти</button>
+
+    <!-- Работа с Firestore -->
+    <div class="section">
+      <h3>Данные в Firestore</h3>
+      <textarea id="note-input" placeholder="Введите заметку для сохранения..."></textarea>
+      <button id="save-note-btn" class="btn-save">Сохранить заметку</button>
+      <button id="read-notes-btn" class="btn-save" style="background:#555;">Прочитать мои заметки</button>
+      <pre id="db-output">Здесь появятся данные из базы...</pre>
+    </div>
   </div>
 
   <!-- Блок Push-уведомлений -->
-  <div style="margin-top: 20px; border-top: 1px solid #eee; padding-top: 15px;">
+  <div class="section">
     <button type="button" id="subscribeBtn" class="btn-push">Включить Push-уведомления</button>
-    <pre id="pushOutput" style="background: #f4f4f4; padding: 10px; margin-top: 10px; white-space: pre-wrap; word-break: break-all; font-size: 12px;"></pre>
+    <pre id="pushOutput">Здесь появится FCM-токен...</pre>
   </div>
 
   <script type="module">
@@ -63,6 +77,10 @@
       GoogleAuthProvider, GithubAuthProvider, signInWithPopup, signOut, onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
     import { getMessaging, getToken, onMessage } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-messaging.js";
+    import {
+      getFirestore, doc, setDoc, addDoc, collection,
+      getDocs, onSnapshot, query, where, orderBy
+    } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBNZYpVJVLQ_wzGbWG7qGp0ZB0spAYClF4",
@@ -77,8 +95,9 @@
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const messaging = getMessaging(app);
+    const db = getFirestore(app);
 
-    // --- ЛОГИКА АВТОРИЗАЦИИ ---
+    // --- АВТОРИЗАЦИЯ ---
     const googleProvider = new GoogleAuthProvider();
     const githubProvider = new GithubAuthProvider();
 
@@ -152,13 +171,71 @@
         userNameSpan.textContent = user.displayName || 'Без имени';
         userEmailSpan.textContent = user.email || 'Скрыт в настройках GitHub';
         userProviderSpan.textContent = user.providerData[0]?.providerId || 'email';
+        // Автоматически подгружаем заметки пользователя
+        loadNotes(user.uid);
       } else {
         authSection.classList.remove('hidden');
         profileSection.classList.add('hidden');
+        document.getElementById('db-output').textContent = 'Здесь появятся данные из базы...';
       }
     });
 
-    // --- ЛОГИКА PUSH-УВЕДОМЛЕНИЙ ---
+    // --- FIRESTORE: ЗАПИСЬ И ЧТЕНИЕ ---
+    const dbOutput = document.getElementById('db-output');
+    const noteInput = document.getElementById('note-input');
+
+    // Сохранить заметку в подколлекцию users/{uid}/notes
+    document.getElementById('save-note-btn').addEventListener('click', async () => {
+      const user = auth.currentUser;
+      if (!user) { dbOutput.textContent = 'Сначала войдите.'; return; }
+      const text = noteInput.value.trim();
+      if (!text) { dbOutput.textContent = 'Введите текст заметки.'; return; }
+
+      try {
+        const docRef = await addDoc(collection(db, "users", user.uid, "notes"), {
+          text: text,
+          createdAt: new Date().toISOString()
+        });
+        dbOutput.textContent = `Сохранено! ID документа: ${docRef.id}`;
+        noteInput.value = '';
+      } catch (e) {
+        dbOutput.textContent = 'Ошибка записи: ' + e.message;
+        console.error(e);
+      }
+    });
+
+    // Прочитать заметки один раз
+    document.getElementById('read-notes-btn').addEventListener('click', async () => {
+      const user = auth.currentUser;
+      if (!user) { dbOutput.textContent = 'Сначала войдите.'; return; }
+      await loadNotes(user.uid);
+    });
+
+    // Функция чтения заметок пользователя
+    async function loadNotes(uid) {
+      try {
+        const q = query(
+          collection(db, "users", uid, "notes"),
+          orderBy("createdAt", "desc")
+        );
+        const snapshot = await getDocs(q);
+        if (snapshot.empty) {
+          dbOutput.textContent = 'Заметок пока нет.';
+          return;
+        }
+        let out = '';
+        snapshot.forEach((d) => {
+          const data = d.data();
+          out += `[${d.id}] ${data.text}\n(${data.createdAt})\n\n`;
+        });
+        dbOutput.textContent = out;
+      } catch (e) {
+        dbOutput.textContent = 'Ошибка чтения: ' + e.message;
+        console.error(e);
+      }
+    }
+
+    // --- PUSH-УВЕДОМЛЕНИЯ ---
     const subscribeBtn = document.getElementById('subscribeBtn');
     const pushOutput = document.getElementById('pushOutput');
     const vapidKey = 'BOBSY5bQ-QSDRv_5qe_1kBEYh3838yyUCGNaKJubySkqLn_VB3WTHcs7FvpBl2rs4Ahzj-K_J0YK_wFzW5Tv3sg';
@@ -180,8 +257,19 @@
         });
 
         if (token) {
-          pushOutput.textContent = 'FCM Token (скопируйте для отправки теста):\n\n' + token;
+          pushOutput.textContent = 'FCM Token:\n\n' + token;
           console.log('FCM Token:', token);
+
+          // Сохраняем токен в Firestore, если пользователь вошёл
+          const user = auth.currentUser;
+          if (user) {
+            await setDoc(doc(db, "users", user.uid), {
+              pushToken: token,
+              email: user.email || null,
+              updatedAt: new Date().toISOString()
+            }, { merge: true });
+            pushOutput.textContent += '\n\nТокен сохранён в Firestore.';
+          }
         } else {
           pushOutput.textContent = 'Не удалось получить токен.';
         }
@@ -191,7 +279,6 @@
       }
     });
 
-    // Уведомления при активной вкладке — показываем через Service Worker
     onMessage(messaging, async (payload) => {
       console.log('Уведомление при открытой вкладке:', payload);
       const title = payload.notification?.title || 'Уведомление';
