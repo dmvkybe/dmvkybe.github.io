@@ -1,0 +1,29 @@
+name: Send FCM Push Every 5 Minutes
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:  # ручной запуск для тестирования
+
+jobs:
+  send-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install fcm-cli
+        run: npm install -g fcm-cli
+
+      - name: Send push to topic
+        env:
+          FCM_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          echo "$FCM_KEY" > service-account.json
+          fcm -k service-account.json -topic all_users \
+            -n '{"title":"Напоминание","body":"Уведомление каждые 5 минут"}'
